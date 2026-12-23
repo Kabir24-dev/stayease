@@ -1,0 +1,66 @@
+import * as LocalAuthentication from 'expo-local-authentication';
+import * as SecureStore from 'expo-secure-store';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { api } from '../services/api';
+
+type Auth = {
+  token: string | null; loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+};
+const AuthContext = createContext<Auth | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const save = async (jwt: string) => {
+    await SecureStore.setItemAsync('token', jwt);
+    setToken(jwt);
+  };
+  const logout = async () => {
+    await SecureStore.deleteItemAsync('token');
+    await SecureStore.deleteItemAsync('biometric');
+    setToken(null);
+  };
+  const login = async (identifier: string, password: string) => {
+    const { data } = await api.post('/auth/local', { identifier, password });
+    await save(data.jwt);
+  };
+  const register = async (username: string, email: string, password: string) => {
+    const { data } = await api.post('/auth/local/register', { username, email, password });
+    await save(data.jwt);
+  };
+
+  useEffect(() => {
+    (async () => {
+      let saved = await SecureStore.getItemAsync('token');
+      if (saved && (await SecureStore.getItemAsync('biometric'))) {
+        if (!(await LocalAuthentication.authenticateAsync()).success) {
+          await SecureStore.deleteItemAsync('token');
+          saved = null;
+        }
+      }
+      setToken(saved);
+    })().finally(() => setLoading(false));
+
+    const id = api.interceptors.response.use(undefined, async error => {
+      if (error.response?.status === 401) await logout();
+      return Promise.reject(error);
+    });
+    return () => api.interceptors.response.eject(id);
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ token, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const auth = useContext(AuthContext);
+  if (!auth) throw new Error('useAuth must be used inside AuthProvider');
+  return auth;
+}

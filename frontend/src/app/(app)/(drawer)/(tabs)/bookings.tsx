@@ -10,7 +10,7 @@ import { imageUrl, useHotels } from '../../../../store/hotels';
 import { colors, family, font, spacing } from '../../../../theme';
 import { EXTRA_GUEST_FEE, INCLUDED_GUESTS, iso, nightsBetween, parse } from '../../../../utils/booking';
 
-const tabs = ['Upcoming', 'Completed'] as const;
+const tabs = ['Upcoming', 'Completed', 'Cancelled'] as const;
 
 const format = (d: string, o: Intl.DateTimeFormatOptions) => parse(d).toLocaleDateString('en-IN', o);
 const short = (d: string) => format(d, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -51,9 +51,16 @@ export default function Bookings() {
   };
 
   const today = iso(new Date());
-  const upcoming = items.filter(b => b.checkOut > today);
-  const completed = items.filter(b => b.checkOut <= today).reverse();
-  const list = tab === 'Upcoming' ? upcoming : completed;
+  const upcoming = items.filter(b => !b.cancelled && b.checkOut > today);
+  const completed = items.filter(b => !b.cancelled && b.checkOut <= today).reverse();
+  const cancelled = items.filter(b => b.cancelled).reverse();
+
+  const counts = {
+    Upcoming: upcoming.length,
+    Completed: completed.length,
+    Cancelled: cancelled.length,
+  };
+  const list = tab === 'Upcoming' ? upcoming : tab === 'Completed' ? completed : cancelled;
   const next = tab === 'Upcoming' ? upcoming[0] : undefined;
   const findHotel = (b: any) => hotels.find(h => h.documentId === b.hotel?.documentId);
   const nextHotel = next ? findHotel(next) : undefined;
@@ -97,7 +104,7 @@ export default function Bookings() {
           <Pressable key={t} onPress={() => { setTab(t); setOpenId(''); }}
             style={[s.chip, tab === t && { backgroundColor: colors.primary }]}>
             <Text style={[s.chipText, tab === t && { color: colors.card }]}>
-              {t} ({t === 'Upcoming' ? upcoming.length : completed.length})
+              {t} ({counts[t]})
             </Text>
           </Pressable>
         ))}
@@ -139,7 +146,8 @@ export default function Bookings() {
       )}
       renderItem={({ item }) => {
         const hotel = findHotel(item) ?? item.hotel;
-        const done = item.checkOut <= today;
+        const isCancelled = Boolean(item.cancelled);
+        const done = !isCancelled && item.checkOut <= today;
         const expanded = openId === item.documentId;
         const nights = nightsBetween(item.checkIn, item.checkOut);
         const extraGuests = Math.max(0, item.guests - INCLUDED_GUESTS);
@@ -152,7 +160,11 @@ export default function Bookings() {
           <View style={s.ticket}>
             <Pressable onPress={() => setOpenId(expanded ? '' : item.documentId)}>
               <View style={s.top}>
-                <View style={[s.dateBlock, done && { backgroundColor: colors.muted }]}>
+                <View style={[
+                  s.dateBlock,
+                  done && { backgroundColor: colors.muted },
+                  isCancelled && { backgroundColor: colors.danger },
+                ]}>
                   <Text style={s.day}>{format(item.checkIn, { day: 'numeric' })}</Text>
                   <Text style={s.month}>{format(item.checkIn, { month: 'short' })}</Text>
                 </View>
@@ -175,9 +187,24 @@ export default function Bookings() {
               </View>
 
               <View style={s.bottom}>
-                <Text style={s.price}>₹{item.totalPrice}</Text>
-                <Text style={[s.status, done && { color: colors.muted }]}>
-                  {done ? 'Completed' : item.checkIn <= today ? 'Staying now' : 'Confirmed'}
+                <Text style={[
+                  s.price,
+                  isCancelled && { color: colors.muted, textDecorationLine: 'line-through' },
+                ]}>
+                  ₹{item.totalPrice}
+                </Text>
+                <Text style={[
+                  s.status,
+                  done && { color: colors.muted },
+                  isCancelled && { color: colors.danger },
+                ]}>
+                  {isCancelled
+                    ? 'Cancelled'
+                    : done
+                    ? 'Completed'
+                    : item.checkIn <= today
+                    ? 'Staying now'
+                    : 'Confirmed'}
                 </Text>
               </View>
             </Pressable>
@@ -195,10 +222,10 @@ export default function Bookings() {
                 {item.hotel ? (
                   <Button title="Directions" icon="navigate-outline" onPress={() => directions(hotel)} />
                 ) : null}
-                {!done && item.hotel ? (
+                {!done && !isCancelled && item.hotel ? (
                   <Button title="Edit" icon="create-outline" onPress={() => edit(item)} />
                 ) : null}
-                {!done ? (
+                {!done && !isCancelled ? (
                   <Pressable style={s.cancel} onPress={() => cancel(item)}>
                     <Text style={s.cancelText}>Cancel booking</Text>
                   </Pressable>
@@ -214,7 +241,7 @@ export default function Bookings() {
 
 const s = StyleSheet.create({
   title: { fontFamily: family.bold, fontSize: 24, color: colors.primary },
-  chips: { flexDirection: 'row', gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { borderWidth: 1, borderColor: colors.primary, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontFamily: family.bold, color: colors.primary },
   banner: { height: 200, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.soft },

@@ -91,6 +91,10 @@
         "videos",
         "audios"
       ]
+    },
+    "pushToken": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

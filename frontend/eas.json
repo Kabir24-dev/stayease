@@ -1,19 +1,25 @@
 {
-  "cli": {
-    "appVersionSource": "remote"
-  },
+  "cli": { "appVersionSource": "remote" },
   "build": {
-    "preview": {
+    "development": {
+      "developmentClient": true,
       "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
+      "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.88:1337/api"
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.88:1337/api",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "325032411115-por9gg743e3fbgoculrugkk594b79m0d.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "325032411115-svfmjark97m12qgio937no565ebsp4g1.apps.googleusercontent.com"
       }
     },
-    "production": {
-      "autoIncrement": true
-    }
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.88:1337/api",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "325032411115-por9gg743e3fbgoculrugkk594b79m0d.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "325032411115-svfmjark97m12qgio937no565ebsp4g1.apps.googleusercontent.com"
+      }
+    },
+    "production": { "autoIncrement": true }
   }
 }

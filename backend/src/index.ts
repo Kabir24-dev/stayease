@@ -20,7 +20,6 @@ export default {
 
       for (const id of new Set(before)) {
         if (stillUsed.includes(id)) continue;
-        // keep files that a user has as an avatar
         const user = await strapi.db.query('plugin::users-permissions.user')
           .findOne({ where: { avatar: { id } } });
         if (user) continue;
@@ -36,7 +35,12 @@ export default {
       .findOne({ where: { type: 'authenticated' } });
     const permissions = strapi.db.query('plugin::users-permissions.permission');
 
-    for (const action of ['api::profile.profile.me', 'api::profile.profile.update']) {
+    for (const action of [
+      'api::profile.profile.me',
+      'api::profile.profile.update',
+      'api::push.push.register',
+      'api::push.push.unregister',
+    ]) {
       const found = await permissions.findOne({ where: { action, role: role.id } });
       if (!found) await permissions.create({ data: { action, role: role.id } });
     }

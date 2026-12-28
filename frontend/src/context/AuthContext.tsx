@@ -2,11 +2,15 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { getGoogleIdToken, googleSignOut } from '../services/google';
+import { unregisterPush } from '../services/push';
 
 type Auth = {
-  token: string | null; loading: boolean;
+  token: string | null;
+  loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
+  googleLogin: () => Promise<void>;
   logout: () => Promise<void>;
 };
 const AuthContext = createContext<Auth | null>(null);
@@ -19,17 +23,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await SecureStore.setItemAsync('token', jwt);
     setToken(jwt);
   };
+
   const logout = async () => {
+    await unregisterPush(); // needs the token, so it runs first
+    await googleSignOut();
     await SecureStore.deleteItemAsync('token');
     await SecureStore.deleteItemAsync('biometric');
     setToken(null);
   };
+
   const login = async (identifier: string, password: string) => {
     const { data } = await api.post('/auth/local', { identifier, password });
     await save(data.jwt);
   };
+
   const register = async (username: string, email: string, password: string) => {
     const { data } = await api.post('/auth/local/register', { username, email, password });
+    await save(data.jwt);
+  };
+
+  const googleLogin = async () => {
+    const idToken = await getGoogleIdToken();
+    if (!idToken) return; // user cancelled
+    const { data } = await api.post('/auth/google-mobile', { idToken });
     await save(data.jwt);
   };
 
@@ -53,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ token, loading, login, register, googleLogin, logout }}>
       {children}
     </AuthContext.Provider>
   );

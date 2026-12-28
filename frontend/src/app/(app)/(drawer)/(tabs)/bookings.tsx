@@ -60,16 +60,21 @@ export default function Bookings() {
 
   const cancel = (item: any) => Alert.alert('Cancel booking?', 'This cannot be undone.', [
     { text: 'No' },
-    { text: 'Yes', onPress: async () => {
-      try {
-        await api.delete(`/bookings/${item.documentId}`);
-        await bookingCancelled(item.documentId, item.hotel?.name ?? 'the hotel', item.checkIn)
-          .catch(() => {});
+    {
+      text: 'Yes',
+      onPress: async () => {
+        try {
+          await api.delete(`/bookings/${item.documentId}`);
+        } catch (e: any) {
+          // 404 means it is already gone, so just refresh
+          if (e.response?.status !== 404) return Alert.alert('Error', errorText(e));
+          return load();
+        }
         await load();
-      } catch (e) {
-        Alert.alert('Error', errorText(e));
-      }
-    } },
+        await bookingCancelled(item.documentId, item.hotel?.name ?? 'your hotel')
+          .catch(e => console.log('REMINDER ERROR', e.message));
+      },
+    },
   ]);
 
   const edit = (item: any) => router.push({ pathname: '/booking', params: {

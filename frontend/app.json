@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.kabiralam.stayease",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#2F4178"
@@ -58,20 +59,23 @@
       [
         "expo-build-properties",
         {
-          "android": {
-            "usesCleartextTraffic": true
-          }
+          "android": { "usesCleartextTraffic": true }
         }
-      ]
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.325032411115-svfmjark97m12qgio937no565ebsp4g1"
+        }
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
       "router": {
-        "asyncRoutes": {
-          "web": true
-        }
+        "asyncRoutes": { "web": true }
       },
       "eas": {
         "projectId": "49e3a6b7-6da0-43bb-bf30-2de130e972c1"

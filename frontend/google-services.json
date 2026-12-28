@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "325032411115",
+    "project_id": "stayease-f3e7c",
+    "storage_bucket": "stayease-f3e7c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:325032411115:android:228792f880bb96e0f4a3ae",
+        "android_client_info": {
+          "package_name": "com.kabiralam.stayease"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA5xvqz6Xp6kNGj2ugrby1Mf28mawni2AQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

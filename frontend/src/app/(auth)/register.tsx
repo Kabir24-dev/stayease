@@ -1,83 +1,58 @@
-import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { z } from 'zod';
+import { Link, router } from 'expo-router';
+import { Controller, useForm } from 'react-hook-form';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { AuthInput, AuthScreen } from '../../components/AuthUI';
 import Button from '../../components/Button';
+import GoogleButton from '../../components/GoogleButton';
 import { useAuth } from '../../context/AuthContext';
+import { registerSchema } from '../../schemas/auth';
 import { errorText } from '../../services/api';
-import { colors, family, font } from '../../theme';
-
-const schema = z.object({
-  name: z.string().trim().min(3, 'At least 3 characters'),
-  email: z.string().trim().email('Enter a valid email'),
-  password: z.string().min(6, 'At least 6 characters'),
-  confirm: z.string().min(1, 'Confirm your password'),
-}).refine(v => v.password === v.confirm, { path: ['confirm'], message: 'Passwords do not match' });
-
-const fields = [
-  { name: 'name', icon: 'person-outline', label: 'Name' },
-  { name: 'email', icon: 'mail-outline', label: 'Email' },
-  { name: 'password', icon: 'lock-closed-outline', label: 'Password' },
-  { name: 'confirm', icon: 'shield-checkmark-outline', label: 'Confirm password' },
-] as const;
-
-function Hint({ ok, label }: { ok: boolean; label: string }) {
-  const color = ok ? colors.primary : colors.muted;
-  return (
-    <View style={s.hint}>
-      <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={color} />
-      <Text style={{ color, fontSize: font.small }}>{label}</Text>
-    </View>
-  );
-}
+import { colors, family } from '../../theme';
 
 export default function Register() {
   const { register } = useAuth();
   const { control, handleSubmit, formState: { isSubmitting } } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', password: '', confirm: '' },
+    resolver: zodResolver(registerSchema),
+    defaultValues: { username: '', email: '', password: '', confirm: '' },
   });
-  const { password = '', confirm = '' } = useWatch({ control });
 
   const submit = handleSubmit(async v => {
     try {
-      await register(v.name, v.email, v.password);
+      await register(v.username, v.email, v.password);
     } catch (e) {
-      Alert.alert('Could not create account', errorText(e));
+      Alert.alert('Registration failed', errorText(e));
     }
   });
 
+  const fields = [
+    { name: 'username', icon: 'person-outline', placeholder: 'Name' },
+    { name: 'email', icon: 'mail-outline', placeholder: 'Email' },
+    { name: 'password', icon: 'lock-closed-outline', placeholder: 'Password' },
+    { name: 'confirm', icon: 'shield-checkmark-outline', placeholder: 'Confirm password' },
+  ] as const;
+
   return (
-    <AuthScreen title="Create your account" subtitle="Your next stay starts here"
-      onBack={() => router.back()}>
-      {fields.map(f => {
-        const secure = f.name === 'password' || f.name === 'confirm';
-        return (
-          <Controller key={f.name} control={control} name={f.name}
-            render={({ field, fieldState }) => (
-              <AuthInput icon={f.icon} placeholder={f.label} secure={secure} value={field.value}
-                onChangeText={field.onChange} error={fieldState.error?.message}
-                autoCapitalize={f.name === 'name' ? 'words' : 'none'}
-                keyboardType={f.name === 'email' ? 'email-address' : 'default'} />
-            )} />
-        );
-      })}
-      <Hint ok={password.length >= 6} label="At least 6 characters" />
-      <Hint ok={!!confirm && password === confirm} label="Passwords match" />
-      <Button title="Create account" icon="person-add-outline" loading={isSubmitting} onPress={submit} />
-      <Pressable onPress={() => router.back()} hitSlop={8}>
-        <Text style={s.link}>
-          Already registered? <Text style={{ fontFamily: family.bold }}>Login</Text>
-        </Text>
-      </Pressable>
+    <AuthScreen title="Create account" subtitle="Stay well. Spend less." onBack={() => router.back()}>
+      {fields.map(f => (
+        <Controller key={f.name} control={control} name={f.name}
+          render={({ field, fieldState }) => (
+            <AuthInput icon={f.icon} placeholder={f.placeholder} value={field.value}
+              onChangeText={field.onChange} error={fieldState.error?.message}
+              secure={f.name === 'password' || f.name === 'confirm'}
+              autoCapitalize={f.name === 'username' ? 'words' : 'none'}
+              keyboardType={f.name === 'email' ? 'email-address' : 'default'} />
+          )} />
+      ))}
+      <Button title="Register" icon="person-add-outline" loading={isSubmitting} onPress={submit} />
+      <GoogleButton />
+      <Link href="/login" dismissTo style={s.link}>
+        Already have an account? <Text style={{ fontFamily: family.bold }}>Log in</Text>
+      </Link>
     </AuthScreen>
   );
 }
 
 const s = StyleSheet.create({
-  hint: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   link: { textAlign: 'center', color: colors.primary, fontFamily: family.regular },
 });

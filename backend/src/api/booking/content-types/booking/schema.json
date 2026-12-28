@@ -38,6 +38,10 @@
       "relation": "manyToOne",
       "target": "plugin::users-permissions.user",
       "inversedBy": "bookings"
+    },
+    "cancelled": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

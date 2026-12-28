@@ -1,8 +1,7 @@
 import { factories } from '@strapi/strapi';
+import { sendPush } from '../../../utils/push';
 
 const UID = 'api::booking.booking';
-const INCLUDED_GUESTS = 3;
-const EXTRA_GUEST_FEE = 150;
 
 export default factories.createCoreController(UID, ({ strapi }) => {
   const owned = (ctx: any) => strapi.documents(UID).findFirst({
@@ -14,21 +13,26 @@ export default factories.createCoreController(UID, ({ strapi }) => {
     const { checkIn, checkOut, guests } = body;
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
     if (!(nights >= 1) || !Number.isInteger(guests) || guests < 1 || guests > 4 || !hotelId) return null;
-
-    const hotel: any = await strapi.documents('api::hotel.hotel').findOne({ documentId: hotelId });
+    const hotel: any = await strapi.documents('api::hotel.hotel')
+      .findOne({ documentId: hotelId, status: 'published' });
     if (!hotel) return null;
-
-    const extra = Math.max(0, guests - INCLUDED_GUESTS);
-    const totalPrice = (hotel.price + extra * EXTRA_GUEST_FEE) * nights;
+    const totalPrice = (hotel.price + Math.max(0, guests - 3) * 150) * nights;
     return { checkIn, checkOut, guests, totalPrice };
   };
+
+  const notify = (ctx: any, status: string, b: any) =>
+    void sendPush(strapi, ctx.state.user.id, 'StayEase',
+      `Booking ${status.toLowerCase()}: ${b.hotel?.name ?? 'your hotel'}`, '/booking-info', {
+        id: b.documentId, status, hotel: b.hotel?.name ?? '', hotelId: b.hotel?.documentId ?? '',
+        checkIn: b.checkIn, checkOut: b.checkOut,
+        guests: String(b.guests), total: String(b.totalPrice),
+      });
 
   return {
     async find(ctx) {
       const data = await strapi.documents(UID).findMany({
         filters: { user: { id: ctx.state.user.id } },
-        populate: ['hotel'],
-        sort: 'checkIn:asc',
+        populate: ['hotel'], sort: 'checkIn:asc',
       });
       return { data };
     },
@@ -38,20 +42,29 @@ export default factories.createCoreController(UID, ({ strapi }) => {
       if (!values) return ctx.badRequest('Check the dates, guests and hotel');
       const data = await strapi.documents(UID).create({
         data: { ...values, hotel: body.hotel, user: ctx.state.user.documentId } as any,
+        populate: ['hotel'],
       });
+      notify(ctx, 'Confirmed', data);
       return { data };
     },
     async update(ctx) {
       const booking = await owned(ctx);
-      if (!booking) return ctx.notFound();
+      if (!booking || booking.cancelled) return ctx.notFound();
       const values = await details((ctx.request as any).body?.data ?? {}, booking.hotel?.documentId);
       if (!values) return ctx.badRequest('Check the dates and guests');
-      const data = await strapi.documents(UID).update({ documentId: ctx.params.id, data: values as any });
+      const data = await strapi.documents(UID).update({
+        documentId: ctx.params.id, data: values as any, populate: ['hotel'],
+      });
+      notify(ctx, 'Updated', data);
       return { data };
     },
     async delete(ctx) {
-      if (!(await owned(ctx))) return ctx.notFound();
-      await strapi.documents(UID).delete({ documentId: ctx.params.id });
+      const booking = await owned(ctx);
+      if (!booking) return ctx.notFound();
+      if (!booking.cancelled) {
+        await strapi.documents(UID).update({ documentId: ctx.params.id, data: { cancelled: true } as any });
+        notify(ctx, 'Cancelled', booking);
+      }
       return { data: null };
     },
   };

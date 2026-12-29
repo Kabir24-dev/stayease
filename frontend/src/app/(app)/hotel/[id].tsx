@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ComponentProps, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BackButton from '../../../components/BackButton';
+import AppHeader from '../../../components/AppHeader';
 import Button from '../../../components/Button';
 import { imageUrl, useHotels } from '../../../store/hotels';
 import { useSearch } from '../../../store/search';
@@ -61,7 +61,16 @@ export default function HotelDetails() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  if (!hotel) return <Text style={{ padding: spacing.lg }}>Hotel not found</Text>;
+  if (!hotel) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <StatusBar style="light" />
+        <AppHeader title="Hotel details" />
+        <Text style={{ padding: spacing.lg }}>Hotel not found</Text>
+      </View>
+    );
+  }
 
   const saved = ids.includes(id);
   const imageHeight = Math.min(width / ratio, height * 0.55);
@@ -100,23 +109,34 @@ export default function HotelDetails() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
+
+      <AppHeader
+        title="Hotel details"
+        right={
+          <Pressable style={s.heart} onPress={() => toggle(id)} hitSlop={10}>
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={22}
+              color={saved ? colors.danger : colors.primary}
+            />
+          </Pressable>
+        }
+      />
 
       <ScrollView contentContainerStyle={{ paddingBottom: spacing.lg }}>
-        <View>
-          <Image source={{ uri: imageUrl(hotel, 'medium') }} contentFit="contain"
-            placeholder={{ uri: imageUrl(hotel) }} placeholderContentFit="contain"
-            cachePolicy="memory-disk" transition={150}
-            onLoad={e => setRatio(e.source.width / e.source.height)}
-            style={{ width: '100%', height: imageHeight, backgroundColor: colors.soft }} />
-          <BackButton style={{ position: 'absolute', top: spacing.sm, left: spacing.md }} />
-          <Pressable style={s.heart} onPress={() => toggle(id)}>
-            <Ionicons name={saved ? 'heart' : 'heart-outline'} size={22}
-              color={saved ? colors.danger : colors.primary} />
-          </Pressable>
-        </View>
+        <Image
+          source={{ uri: imageUrl(hotel, 'medium') }}
+          contentFit="contain"
+          placeholder={{ uri: imageUrl(hotel) }}
+          placeholderContentFit="contain"
+          cachePolicy="memory-disk"
+          transition={150}
+          onLoad={e => setRatio(e.source.width / e.source.height)}
+          style={{ width: '100%', height: imageHeight, backgroundColor: colors.soft }}
+        />
 
         <View style={s.content}>
           <View style={s.titleCard}>
@@ -172,8 +192,11 @@ export default function HotelDetails() {
           <Text style={s.muted}>{nights} night(s) · {guests} guest(s)</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Book now" icon="calendar-outline"
-            onPress={() => router.push({ pathname: '/booking', params: { hotelId: id } })} />
+          <Button
+            title="Book now"
+            icon="calendar-outline"
+            onPress={() => router.push({ pathname: '/booking', params: { hotelId: id } })}
+          />
         </View>
       </View>
     </View>
@@ -181,7 +204,15 @@ export default function HotelDetails() {
 }
 
 const s = StyleSheet.create({
-  heart: { position: 'absolute', top: spacing.sm, right: spacing.md, backgroundColor: colors.card, borderRadius: 22, padding: 10, elevation: 4 },
+  heart: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+  },
   content: { padding: spacing.md, gap: spacing.md },
   titleCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.card, borderRadius: 16, padding: spacing.md },
   title: { fontFamily: family.bold, fontSize: 22, color: colors.text },

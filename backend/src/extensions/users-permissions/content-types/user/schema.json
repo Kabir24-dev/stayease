@@ -93,8 +93,9 @@
       ]
     },
     "pushToken": {
-      "type": "boolean",
-      "default": false
+      "type": "string",
+      "private": true,
+      "searchable": false
     }
   }
 }

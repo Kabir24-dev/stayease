@@ -11,6 +11,12 @@ export default factories.createCoreController(UID, ({ strapi }) => {
 
   const details = async (body: any, hotelId: string) => {
     const { checkIn, checkOut, guests } = body;
+    if (typeof checkIn !== 'string' || typeof checkOut !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(checkIn) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) return null;
+    if (Number.isNaN(Date.parse(checkIn)) || Number.isNaN(Date.parse(checkOut))) return null;
+    if (new Date(checkIn).toISOString().slice(0, 10) !== checkIn ||
+      new Date(checkOut).toISOString().slice(0, 10) !== checkOut) return null;
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
     if (!(nights >= 1) || !Number.isInteger(guests) || guests < 1 || guests > 4 || !hotelId) return null;
     const hotel: any = await strapi.documents('api::hotel.hotel')

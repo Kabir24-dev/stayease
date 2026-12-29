@@ -72,7 +72,7 @@ export default function Home() {
   useFocusEffect(useCallback(() => {
     fetch();
     loadProfile();
-  }, []));
+  }, [fetch]));
 
   const refresh = async () => {
     setRefreshing(true);

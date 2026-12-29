@@ -16,7 +16,7 @@ export default function Logo({ animated = false }: { animated?: boolean }) {
     roof.value = withTiming(0, smooth);
     wall.value = withDelay(450, withTiming(0, smooth));
     door.value = withDelay(900, withSpring(0, { duration: 350, dampingRatio: 0.55 }));
-  }, [animated]);
+  }, [animated, door, roof, wall]);
 
   const roofStyle = useAnimatedStyle(() => ({ transform: [{ translateY: roof.value }] }));
   const leftStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -wall.value }] }));

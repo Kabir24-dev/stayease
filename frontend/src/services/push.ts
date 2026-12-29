@@ -34,7 +34,7 @@ export async function registerPush() {
     await SecureStore.setItemAsync('pushToken', data);
     console.log('Push: saved in Strapi');
   } catch (e: any) {
-    console.log('Push setup failed', e.response?.status ?? '', e.message);
+    console.log('Push setup failed', e.response?.data?.error?.message ?? e.message);
   }
 }
 

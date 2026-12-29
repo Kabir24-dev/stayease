@@ -34,13 +34,18 @@ export default ({ strapi }: any) => {
       const username = String(body.username ?? '').trim();
       const email = String(body.email ?? '').trim().toLowerCase();
       const birthday = String(body.birthday ?? '').trim();
+      const phone = String(body.phone ?? '').trim();
 
       if (username.length < 3) return ctx.badRequest('Name needs at least 3 characters');
       if (!/^\S+@\S+\.\S+$/.test(email)) return ctx.badRequest('Enter a valid email');
+      if (phone && !/^\+?\d{10,13}$/.test(phone)) return ctx.badRequest('Enter a valid phone number');
       if (birthday && !/^\d{2}-\d{2}-\d{4}$/.test(birthday))
         return ctx.badRequest('Birthday must be DD-MM-YYYY');
       const iso = birthday.split('-').reverse().join('-');
-      if (birthday && Number.isNaN(Date.parse(iso))) return ctx.badRequest('Invalid birthday');
+      if (birthday && (!/^\d{4}-\d{2}-\d{2}$/.test(iso) ||
+        Number.isNaN(Date.parse(iso)) ||
+        new Date(iso).toISOString().slice(0, 10) !== iso))
+        return ctx.badRequest('Invalid birthday');
 
       const taken = await users().findOne({
         where: { $or: [{ username }, { email }], id: { $ne: id } },
@@ -60,7 +65,7 @@ export default ({ strapi }: any) => {
         where: { id },
         data: {
           username, email,
-          phone: body.phone || null,
+          phone: phone || null,
           birthday: iso || null,
           ...(newId ? { avatar: newId } : {}),
         },

@@ -50,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let handling401 = false;
+
     (async () => {
       let saved = await SecureStore.getItemAsync('token');
       if (saved && (await SecureStore.getItemAsync('biometric'))) {
@@ -62,7 +64,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })().finally(() => setLoading(false));
 
     const id = api.interceptors.response.use(undefined, async error => {
-      if (error.response?.status === 401) await logout();
+      if (error.response?.status === 401 && !handling401) {
+        handling401 = true;
+        await Promise.all([
+          SecureStore.deleteItemAsync('token'),
+          SecureStore.deleteItemAsync('biometric'),
+          googleSignOut(),
+        ]);
+        setToken(null);
+        handling401 = false;
+      }
       return Promise.reject(error);
     });
     return () => api.interceptors.response.eject(id);
